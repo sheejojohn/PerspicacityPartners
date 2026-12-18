@@ -175,7 +175,8 @@ def test_review_export_and_score(workdir, monkeypatch, capsys):
     out = workdir / "review.csv"
     main(["--config", cfg_path, "review-export", "--n", "10", "--out", str(out)])
     import csv
-    rows = list(csv.DictReader(open(out)))
+    rows = list(csv.DictReader(open(out, encoding="utf-8-sig")))
+    assert "model_is_problem" not in rows[0]  # blind by default
     for r in rows:
         r["you_is_problem"] = "yes"
         r["you_fit"] = "3"
@@ -187,6 +188,10 @@ def test_review_export_and_score(workdir, monkeypatch, capsys):
     text = capsys.readouterr().out
     assert "is_problem agreement: 1/2 (50%)" in text
     assert "recall (your 'yes' the model also found): 1/2" in text
+    assert "Disagreements on is_problem" in text and "/a2" in text
+
+    main(["--config", cfg_path, "review-export", "--n", "10", "--out", str(out), "--show-model"])
+    assert "model_is_problem" in open(out, encoding="utf-8-sig").readline()
 
 
 def test_purge(workdir):

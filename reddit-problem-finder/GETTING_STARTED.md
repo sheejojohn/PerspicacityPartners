@@ -219,8 +219,9 @@ preview or by pasting it into a Markdown viewer.
 python -m problem_finder review-export --n 100 --out review.csv
 ```
 
-Open `review.csv` in Excel or Google Sheets. For each row, click the link,
-read the post, and fill in:
+Open `review.csv` in Excel or Google Sheets. The model's answers are hidden on
+purpose, so they don't sway you. Follow **[LABELLING_GUIDE.md](LABELLING_GUIDE.md)** for the
+full rules and examples. In short, for each row click the link, read the post, and fill in:
 
 | Column | What to type |
 |---|---|

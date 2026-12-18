@@ -98,28 +98,33 @@ def cmd_digest(cfg, store: Store, args) -> Path:
     return out
 
 
-REVIEW_FIELDS = ["item_id", "permalink", "model_is_problem", "model_categories", "model_fit",
-                 "model_region", "model_summary", "you_is_problem", "you_categories",
-                 "you_fit", "you_region", "notes"]
+MODEL_FIELDS = ["model_is_problem", "model_categories", "model_fit", "model_region", "model_summary"]
+YOU_FIELDS = ["you_is_problem", "you_categories", "you_fit", "you_region", "notes"]
+
+
+def _model_cols(r: dict) -> dict:
+    return {"model_is_problem": "yes" if r["is_problem"] else "no",
+            "model_categories": ";".join(r["categories"]),
+            "model_fit": r["fit_score"], "model_region": r["region"],
+            "model_summary": r["summary"]}
 
 
 def cmd_review_export(cfg, store: Store, args) -> None:
     rows = store.classified_between(0, time.time() + 1)
     random.Random(args.seed).shuffle(rows)
     rows = rows[: args.n]
-    with open(args.out, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=REVIEW_FIELDS)
+    fields = ["item_id", "permalink"] + (MODEL_FIELDS if args.show_model else []) + YOU_FIELDS
+    # utf-8-sig so Excel opens accented characters correctly
+    with open(args.out, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         for r in rows:
-            w.writerow({
-                "item_id": r["id"], "permalink": r["permalink"],
-                "model_is_problem": "yes" if r["is_problem"] else "no",
-                "model_categories": ";".join(r["categories"]),
-                "model_fit": r["fit_score"], "model_region": r["region"],
-                "model_summary": r["summary"],
-            })
-    log.info("Wrote %d items to %s. Open each link, fill in the you_* columns, then run review-score.",
-             len(rows), args.out)
+            row = {"item_id": r["id"], "permalink": r["permalink"]}
+            if args.show_model:
+                row.update(_model_cols(r))
+            w.writerow(row)
+    log.info("Wrote %d items to %s. Open each link, fill in the you_* columns (see LABELLING_GUIDE.md), "
+             "then run review-score.", len(rows), args.out)
 
 
 def _cats(s: str) -> set[str]:
@@ -127,10 +132,17 @@ def _cats(s: str) -> set[str]:
 
 
 def cmd_review_score(cfg, store: Store, args) -> None:
-    with open(args.file, newline="") as f:
+    with open(args.file, newline="", encoding="utf-8-sig") as f:
         rows = [r for r in csv.DictReader(f) if (r.get("you_is_problem") or "").strip()]
     if not rows:
         sys.exit("No rows with you_is_problem filled in.")
+    # Blind exports carry no model columns: look the model's answers up in the database.
+    model = {r["id"]: _model_cols(r) for r in store.classified_between(0, time.time() + 1)}
+    for r in rows:
+        if not r.get("model_is_problem"):
+            if r["item_id"] not in model:
+                sys.exit(f"{r['item_id']} is not in the database; was the CSV exported from another machine?")
+            r.update({k: str(v) for k, v in model[r["item_id"]].items()})
     n = len(rows)
     yes = lambda v: v.strip().lower() in ("yes", "y", "true", "1")
     problem_agree = sum(yes(r["model_is_problem"]) == yes(r["you_is_problem"]) for r in rows)
@@ -156,6 +168,15 @@ def cmd_review_score(cfg, store: Store, args) -> None:
         if reg:
             r_ok = sum(a == b for a, b in reg)
             print(f"Region match: {r_ok}/{len(reg)}")
+    _print_disagreements(rows, yes)
+
+
+def _print_disagreements(rows, yes) -> None:
+    bad = [r for r in rows if yes(r["model_is_problem"]) != yes(r["you_is_problem"])]
+    if bad:
+        print("\nDisagreements on is_problem (read these to decide what to fix):")
+        for r in bad:
+            print(f"  model={r['model_is_problem']:<3} you={r['you_is_problem']:<3} {r['permalink']}")
 
 
 def cmd_purge(cfg, store: Store, args) -> None:
@@ -190,6 +211,8 @@ def main(argv=None) -> None:
     re_.add_argument("--n", type=int, default=100)
     re_.add_argument("--out", default="review.csv")
     re_.add_argument("--seed", type=int, default=1)
+    re_.add_argument("--show-model", action="store_true",
+                     help="Include the model's answers (off by default so they do not sway your labels)")
 
     rs = sub.add_parser("review-score", help="Compare your hand labels with the model's")
     rs.add_argument("file")

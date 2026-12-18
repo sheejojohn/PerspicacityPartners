@@ -1,5 +1,8 @@
 # Reddit Problem Finder
 
+**New here?** Follow [GETTING_STARTED.md](GETTING_STARTED.md) (setup, Mac and Windows) and
+[LABELLING_GUIDE.md](LABELLING_GUIDE.md) (how to hand-check the classifier).
+
 Weekly market research on what small-business owners in the US and Canada say
 about three finance problems: **cash flow forecasting**, **pricing** and
 **financing**. Each week's output is a Markdown digest. It ranks posts by how
@@ -126,8 +129,6 @@ prices in `problem_finder/cli.py`. It is an estimate, not a quote, so check
 current prices on Anthropic's pricing page.
 
 ## Other commands
-
-See GETTING_STARTED.md for a step-by-step walkthrough (Mac and Windows).
 
 - `python -m problem_finder purge t3_abc123 t1_def456`: delete everything
   stored for those Reddit IDs, for example when a user deletes their post.
