@@ -1,5 +1,6 @@
 """Offline tests: no Reddit or Anthropic access needed."""
 import json
+import pathlib
 import time
 from types import SimpleNamespace
 
@@ -14,6 +15,7 @@ from problem_finder.reddit_source import Item, dump_items
 from problem_finder.store import Store
 
 NOW = time.time()
+CONFIG = str(pathlib.Path(__file__).resolve().parent.parent / "config.yaml")
 
 
 def make_items():
@@ -47,7 +49,7 @@ def fake_message(payload, stop="end_turn"):
 # --- prefilter ---------------------------------------------------------------
 
 def test_prefilter_matches_categories_and_wildcards():
-    pf = Prefilter(load_config("config.yaml").keywords)
+    pf = Prefilter(load_config(CONFIG).keywords)
     hits = pf.match("We keep underpricing and need a loan to make payroll")
     assert set(hits) == {"pricing", "financing", "cash_flow_forecasting"}
     assert "underpric*" in hits["pricing"]
@@ -86,7 +88,7 @@ def test_parse_message_handles_refusal_and_bad_json():
 
 
 def test_request_params_shape():
-    cfg = load_config("config.yaml")
+    cfg = load_config(CONFIG)
     row = {"id": "t3_x", "kind": "post", "subreddit": "smallbusiness", "text": "a" * 20000}
     p = classify.request_params(row, cfg)
     assert p["model"] == "claude-opus-5-5"
@@ -118,7 +120,7 @@ class FakeBatches:
 
 @pytest.fixture
 def workdir(tmp_path):
-    cfg_text = open("config.yaml").read()
+    cfg_text = open(CONFIG).read()
     (tmp_path / "config.yaml").write_text(cfg_text)
     dump_items(make_items(), tmp_path / "items.json")
     return tmp_path
