@@ -5,3 +5,4 @@ review*.csv
 __pycache__/
 .pytest_cache/
 .venv/
+env.ps1

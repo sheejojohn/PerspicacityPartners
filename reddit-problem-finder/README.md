@@ -127,6 +127,8 @@ current prices on Anthropic's pricing page.
 
 ## Other commands
 
+See GETTING_STARTED.md for a step-by-step walkthrough (Mac and Windows).
+
 - `python -m problem_finder purge t3_abc123 t1_def456`: delete everything
   stored for those Reddit IDs, for example when a user deletes their post.
 - `python -m problem_finder fetch --from-file items.json`: load items from a
