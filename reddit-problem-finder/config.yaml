@@ -1,0 +1,108 @@
+# Reddit Problem Finder - configuration
+#
+# Edit this file to change what is collected and how it is classified.
+# Secrets (Reddit and Anthropic credentials) never go here: see README.md.
+
+# --- Where to look -----------------------------------------------------------
+# Subreddits are grouped so the digest can report them separately.
+# NOT VERIFIED: names and activity levels below have not been checked against
+# reddit.com. A subreddit that does not exist (or is private/banned) is logged
+# and skipped, never fatal. Prune this list after your first run.
+subreddits:
+  owners:            # small-business owners: where problems are posted
+    - smallbusiness
+    - Entrepreneur
+    - sweatystartup
+    - smallbusinesscanada      # UNVERIFIED Canadian candidate
+    - CanadianSmallBusiness    # UNVERIFIED Canadian candidate
+  finance_practitioners:   # CFOs / accountants: what finance people cannot solve in-house
+    - CFO
+    - FPandA
+    - Accounting
+    - Bookkeeping
+
+# How far back to look on each run, and how many recent posts per subreddit.
+lookback_days: 7
+max_posts_per_subreddit: 300
+
+# Comments: fetching them costs one Reddit API request per post, so only the
+# most-discussed posts get their comments read.
+fetch_comments: true
+max_posts_with_comments_per_subreddit: 40
+max_comments_per_post: 15
+min_comment_words: 25    # very short comments ("same here") carry no detail
+
+# --- Stage 1: free keyword pre-filter -----------------------------------------
+# An item goes to Claude only if it matches at least one keyword below.
+# Matching is case-insensitive and on word boundaries; a trailing * means
+# "any ending" (underpric* matches underpriced, underpricing).
+keywords:
+  cash_flow_forecasting:
+    - cash flow
+    - cashflow
+    - cash crunch
+    - cash forecast*
+    - 13-week
+    - 13 week
+    - make payroll
+    - cover payroll
+    - working capital
+    - receivables
+    - accounts receivable
+    - late pay*
+    - net 30
+    - net 60
+    - net 90
+    - runway
+    - burn rate
+    - forecast*
+  pricing:
+    - pricing
+    - price increase
+    - raise (my|our) prices
+    - raising prices
+    - underpric*
+    - undercharg*
+    - margin*
+    - markup
+    - quote too low
+    - lose money on
+    - losing money on
+    - cost-plus
+    - profitab*
+  financing:
+    - loan
+    - loans
+    - line of credit
+    - LOC
+    - SBA
+    - BDC
+    - CSBFP
+    - covenant*
+    - lender*
+    - bank (wants|asked|requires|declined|denied)
+    - factoring
+    - invoice financing
+    - merchant cash advance
+    - MCA
+    - refinanc*
+    - investor*
+    - equity
+    - personal guarantee
+    - credit line
+
+# --- Stage 2: Claude classification -----------------------------------------
+claude:
+  model: claude-opus-5-5
+  effort: low              # classification does not need deep reasoning
+  max_tokens: 4000         # includes the model's internal reasoning
+  # "batch" = Message Batches API: 50% cheaper, results usually within an hour.
+  # "direct" = one request per item: immediate, full price. Good for small tests.
+  mode: batch
+  max_items_per_run: 2500  # hard cap so a misconfigured run cannot overspend
+
+# --- Output -------------------------------------------------------------------
+database: data/problem_finder.sqlite
+digest_dir: digests
+digest_top_n: 8           # top items per problem type per region
+min_fit_for_digest: 2     # 0-5 scale; below this is excluded from "top" lists
